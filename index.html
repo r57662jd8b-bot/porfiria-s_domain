@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Duty Reviewer</title>
+<meta name="claude:search" content="Nursing reviewer for communicable diseases and oncology. Pointers, flip flashcards, a ward-shift quiz game with a heart monitor, a matching game, guided case questions and PNLE-style questions with rationale in English or Taglish. Brown theme.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout: monitor header, tab row, one topic filter shared by every mode, one column of work. */
+:root{--bg:#eee2d3;--card:#fbf6ee;--ink:#2f1d12;--soft:#6a4f3d;--line:#d6bfa6;--scrub:#7b4a27;--on-scrub:#fff7ec;--mark:#f4cd7c;--bad:#a92f24;--good:#2f6b35;--bad-bg:#f6dcd4;--good-bg:#e0edd3;--mon:#2a180e;--head:#5a331b;
+--disp:'Bricolage Grotesque',system-ui,sans-serif;--body:'Atkinson Hyperlegible',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b110b;--card:#2b1c12;--ink:#f4e8da;--soft:#c7aa91;--line:#4d3525;--scrub:#dba56c;--on-scrub:#24150b;--mark:#6e4a14;--bad:#ff9384;--good:#9fd68f;--bad-bg:#46201a;--good-bg:#24391f;--mon:#100905;--head:#e9c49b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b110b;--card:#2b1c12;--ink:#f4e8da;--soft:#c7aa91;--line:#4d3525;--scrub:#dba56c;--on-scrub:#24150b;--mark:#6e4a14;--bad:#ff9384;--good:#9fd68f;--bad-bg:#46201a;--good-bg:#24391f;--mon:#100905;--head:#e9c49b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--body)}
+.wrap{max-width:860px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);line-height:1.15;margin:0;text-wrap:balance}
+h1{color:var(--head);font-size:clamp(2rem,7vw,3.1rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.5rem;font-weight:800}h3{font-size:1.15rem;font-weight:500}
+p{margin:0}
+header{display:grid;gap:8px}
+header p{color:var(--soft);max-width:60ch}
+canvas{display:block;width:100%;height:64px;background:var(--mon);border-radius:10px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 12px}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--scrub)}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--scrub);outline-offset:2px}
+.pri,nav button[aria-current="page"]{background:var(--scrub);color:var(--on-scrub);border-color:var(--scrub);font-weight:700}
+.filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+select{max-width:100%}
+.stack{display:grid;gap:14px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.soft{color:var(--soft);font-size:.92rem}
+mark{background:var(--mark);color:inherit;padding:1px 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+details.panel{padding:0}
+summary{cursor:pointer;padding:14px 18px;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:700;color:var(--scrub);font-size:1.4rem;line-height:1}
+details[open] summary::after{content:"−"}
+.dbody{padding:0 18px 18px;display:grid;gap:14px}
+.quotes{display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-weight:700}
+ul{margin:4px 0 0;padding-left:20px}
+li{margin-bottom:3px}
+.add{font-size:.75rem;border:1px dashed var(--soft);color:var(--soft);border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;scrollbar-width:none;border-radius:14px}
+.slide{flex:0 0 100%;scroll-snap-align:center;min-width:0;display:flex}
+.flash{width:100%;min-height:280px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center;padding:28px 20px;border-width:2px;border-radius:14px}
+.flash .q{font-family:var(--disp);font-size:1.45rem;line-height:1.25}
+.flash .a{font-size:1.1rem;animation:pop .25s ease}
+.flash.open{border-color:var(--scrub)}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.choices{display:grid;gap:8px}
+.choices button{text-align:left;padding:12px 14px}
+.choices button.right{background:var(--good-bg);border-color:var(--good);font-weight:700}
+.choices button.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.why{border-radius:10px;padding:12px 14px;background:var(--good-bg)}
+.why.no{background:var(--bad-bg)}
+.stem{font-size:1.15rem}
+.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:700}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--scrub);width:100%}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.match>div{display:grid;gap:8px;min-width:0}
+.match button{text-align:left;overflow-wrap:anywhere;font-size:.95rem}
+.match button.sel{border-color:var(--scrub);background:var(--mark)}
+.match button.right{background:var(--good-bg);border-color:var(--good)}
+.match button.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.board{display:grid;gap:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Night Duty Reviewer</h1>
+  <p>Communicable diseases and oncology, weeks 13 to 17. Review while you play.</p>
+  <canvas id="ecg" aria-hidden="true"></canvas>
+</header>
+<nav id="nav" aria-label="Modes"></nav>
+<div class="filter"><label for="topic">Topic</label><select id="topic"></select></div>
+<main id="view" class="stack"></main>
+</div>
+
+<script>
+/* Review content. A leading "+" marks standard nursing knowledge that is not in the lecture files. */
+const TOPICS={den:"Dengue",fil:"Filariasis",mal:"Malaria",enc:"Encephalitis",lep:"Leptospirosis",par:"Paragonimiasis",basic:"Oncology basics",chemo:"Chemotherapy",rad:"Radiation",screen:"Screening & markers",gi:"Upper GI, liver, pancreas",crc:"Colorectal",cns:"Brain & spine",br:"Breast",gu:"Genito-urinary",lung:"Lung",blood:"Blood cancers"};
+const CDN=["den","fil","mal","enc","lep","par"];
+
+const D=[
+{t:"den",n:"Dengue fever / DHF",aka:"Breakbone, Dandy, Hemorrhagic fever, Infectious thrombocytopenic purpura",
+q:["Breakbone fever","Islet of white in a sea of red (Herman's rash)","Day-biting, low-flying, stagnant water, urban"],
+s:["Fever, chills, malaise, anorexia","Severe frontal headache, ocular (retro-orbital) pain","Myalgia, arthralgia, rashes (triad: fever, rashes, myalgia)","Grade I: positive tourniquet test only","Grade II: plus spontaneous bleeding (nose, gums, GIT)","Grade III: plus circulatory collapse (cold clammy skin, hypotension, weak pulse)","Grade IV: shock, critical","+Warning signs: severe abdominal pain, persistent vomiting, restlessness or lethargy, mucosal bleeding"],
+dx:["Platelet count below 100,000/mm³","Hemoconcentration: hematocrit rises 20%","Rumpel-Leede (tourniquet) test: slide says more than 20 petechiae per sq inch","Occult blood test","+NS1 antigen (first 5 days), IgM/IgG serology"],
+rx:["Symptomatic care: paracetamol/analgesic","IV fluids; ORS 75 mL/kg over 4–6 hrs","Blood transfusion for severe bleeding; oxygen","AVOID aspirin and ibuprofen"],
+nc:["Mosquito-free environment; isolation is not required","Bed rest during bleeding episodes; monitor vital signs","CLEAN: Chemically treated nets, Larvae-eating fish, Environmental sanitation (4 o'clock habit), Antimosquito soap, Natural repellents (neem, eucalyptus, oregano)","Stream seeding and stream clearing"]},
+{t:"fil",n:"Filariasis",aka:"Elephantiasis",
+q:["Elephantiasis","Nocturnal blood exam: 10 PM to 2 AM","Finger-prick at any time = CFA"],
+s:["Fever","Inguinal or axillary lymphadenopathy","Lymphedema of extremities and breasts","Orchitis, hydrocele"],
+dx:["Circulating filarial antigen (CFA): any time of day","Nocturnal blood examination (10 PM–2 AM)"],
+rx:["Diethylcarbamazine (DEC, Hetrazan)","Ivermectin","Albendazole","Surgery; DEC-fortified salt"],
+nc:["Agents: Wuchereria bancrofti (lymph of legs, arms, vulva, breasts), Brugia malayi (below knees and elbows), Brugia timori, Loa loa (cutaneous)","Elevate the legs, use elastic bandages","Environmental sanitation, personal hygiene, health education"]},
+{t:"mal",n:"Malaria",aka:"Marsh fever, periodic fever, Ague, King of tropical diseases",
+q:["Cold, hot, wet stages","Blackwater fever = P. falciparum","King of tropical diseases","Female Anopheles"],
+s:["Cyclic on-and-off fever","Cold stage (2–3 hrs): chills","Hot stage (3–4 hrs): fever above 41°C","Wet stage (2–4 hrs): profuse sweating","Splenomegaly, hepatomegaly, myalgia"],
+dx:["Malarial smear: thick = quantify, thin = identify species","Rapid diagnostic test (RDT): antigen, can be done in the field, 10–15 min","Splenic biopsy"],
+rx:["Artemether-lumefantrine (drug of choice)","Chloroquine","Quinine","Sulfadoxine (slide reads sulfamedoxazole)","Primaquine","Erythrocyte exchange transfusion"],
+nc:["P. falciparum: malignant tertian, all RBCs, every 36–48h","P. vivax: benign tertian, reticulocytes, every 48h","P. malariae: quartan, senile RBCs, every 72h","P. ovale: ovale tertian, reticulocytes, every 48h","Chilling stage: external heat, hot drinks. Febrile stage: tepid sponge bath, ice cap","Monitor I&O, bleeding, anemia; increase oral fluids; keep bed and clothing dry","People from malaria areas should not donate blood for at least 3 years"]},
+{t:"enc",n:"Encephalitis",aka:"Brain fever",
+q:["Brain fever","Culex tritaeniorhynchus = arbovirus / Japanese encephalitis","Serologic test = confirmatory"],
+s:["Early: fever, headache, vomiting, chills, sore throat, arthralgia, myalgia, abdominal pain","Late (encephalitic): nuchal rigidity, ataxia, tremors, confusion, aphasia, hyperexcitability, convulsions","Japanese encephalitis: flu-like symptoms, stiff neck, confusion, lower IQ, brain damage"],
+dx:["Serologic test (confirmatory)","CSF analysis","MRI, CT scan, EEG"],
+rx:["Symptomatic and supportive","Paracetamol, tepid sponge bath, oral fluids","Corticosteroids","Physical, occupational and speech therapy, psychotherapy"],
+nc:["Bed rails, seizure safety, monitor I&O and neuro signs","Primary: WEE, EEE, St. Louis, Japanese. Secondary: post-infection, post-vaccine","Eradicate mosquitoes, breeding places and larvae; use repellent"]},
+{t:"lep",n:"Leptospirosis",aka:"Weil's disease, Mud fever, Canicola fever, Hemorrhagic jaundice, Swine herd disease",
+q:["Floods and rats = Leptospira interrogans (spirochete)","Mud fever / Weil's disease","Blood 1st week, CSF days 4–10, urine 2nd week"],
+s:["Septic stage: fever for 4–7 days, chills, headache, anorexia, abdominal pain","Immune/toxic stage: iritis/uveitis, with or without jaundice, meningeal signs, oliguria, shock, coma","Convalescence: relapse may occur in weeks 4–5","Kidneys: nephritis, tubular necrosis, high BUN/creatinine. Liver: jaundice. Eyes: conjunctivitis"],
+dx:["LAAT / LAT: blood (1st week), CSF (days 4–10), urine (day 10 onward)","ELISA","Kidney and liver function tests"],
+rx:["Penicillin (erythromycin if allergic)","Doxycycline","Prophylaxis per slide: doxycycline 100 mg every 12h for 1 week (see the Board check tab)","Peritoneal dialysis; fluid and electrolyte replacement"],
+nc:["Isolate; darken the room; meticulous skin care","Eradicate rats; wear boots and gloves","At risk: vets, miners, farmers, sewer and abattoir workers"]},
+{t:"par",n:"Paragonimiasis",aka:"Lung fluke disease",
+q:["Looks like TB but does not respond to anti-TB drugs","Eating raw crabs","Eggs in brown spots in sputum"],
+s:["Cough of long duration","Hemoptysis","Chest and back pain","TB-like symptoms not responding to anti-TB medicines"],
+dx:["Sputum analysis (eggs in brown spots)","Eosinophilia in CSF"],
+rx:["Praziquantel (treatment of choice)","Triclabendazole","Bithionol (alternative)"],
+nc:["Agent: Paragonimus westermani (common in Asia), P. siamensis","1st intermediate host: snail (Antemelania asperata). 2nd: freshwater crabs","Sanitary disposal of excreta, anti-mollusk campaign, avoid raw food"]},
+
+{t:"basic",n:"Neoplasia, grading, staging",aka:"Basic concepts",
+q:["Anaplasia = defining feature of cancer","Ends in -oma but malignant: hepatoma, lymphoma, glioma, melanoma","CAUTION US","Stage IV = any T, any N, M1"],
+s:["Change in bowel or bladder habits","A sore that does not heal","Unusual bleeding or discharge","Thickening or lump","Indigestion or difficulty swallowing","Obvious change in a wart or mole","Nagging cough or hoarseness","Unexplained anemia","Sudden weight loss"],
+dx:["Biopsy = definitive (needle, incisional, excisional)","TNM: T size, N nodes, M metastasis","Grade G1 well differentiated (good) to G4 undifferentiated (very poor)"],
+rx:["Surgery, chemotherapy, radiation, hormonal therapy, immunotherapy"],
+nc:["Hypertrophy (size), hyperplasia (number), metaplasia (replacement), dysplasia (pre-cancer), anaplasia (cancer)","Carcinogenesis: initiation (irreversible), promotion, transformation, metastasis","Carcinoma = epithelial/glandular. Sarcoma = mesodermal/connective","Permanent cells: neurons, cardiac. Stable: liver, kidney. Labile: skin, blood","Spread: lymphatic, hematogenous, direct"]},
+{t:"gi",n:"Esophageal cancer",aka:"Upper GI",
+q:["Barrett's esophagus / GERD","+Progressive dysphagia: solids first, then liquids"],
+s:["+Progressive dysphagia, odynophagia","+Weight loss, regurgitation, hoarseness, chest pain"],
+dx:["Barium swallow: NPO 6–12h; afterwards laxative and fluids, expect white stool","EGD: NPO 8h, consent, atropine/anxiolytic, left lateral; NPO until gag reflex returns","Biopsy"],
+rx:["5-FU, cisplatin","Esophagectomy, esophageal stent","Radiation / brachytherapy"],
+nc:["Risk: age, smoking, obesity, GERD/Barrett's, diet, family history","Watch for perforation: pain, bleeding, fever, difficulty swallowing","+Sit upright when eating to prevent aspiration"]},
+{t:"gi",n:"Stomach cancer",aka:"Gastric cancer",
+q:["Dumping syndrome = 3 D's: Diarrhea, Diaphoresis, Dizziness","Gastrectomy → no intrinsic factor → pernicious anemia","+Virchow's node (left supraclavicular)"],
+s:["+Early satiety, dyspepsia, epigastric pain","+Anorexia, weight loss, melena","+Virchow's node"],
+dx:["EGD with biopsy","Barium swallow"],
+rx:["FAM (5-FU, Adriamycin, Mitomycin-C) or ECF (Epirubicin, Cisplatin, 5-FU)","Acarbose or octreotide for dumping","Vitamin B12 after gastrectomy"],
+nc:["Risk: obesity, GERD, diet, malabsorption, chemicals, family history","Dumping: small frequent meals, high protein, moderate fat, low carb, avoid sugar","Drink fluids between meals, not with them; lie down after eating"]},
+{t:"gi",n:"Liver cancer",aka:"Hepatocellular carcinoma",
+q:["Aflatoxin B","Chronic liver injury","+Raised AFP"],
+s:["+RUQ pain, hepatomegaly","+Jaundice, ascites, weight loss"],
+dx:["ERCP (liver, pancreas, biliary ducts)","+AFP, ultrasound, CT, biopsy","Stage 1: one segment; 2: two segments; 3: more than two or multiple tumors; 4: metastasis"],
+rx:["5-FU, mitomycin-C, cisplatin, doxorubicin","Chemoembolization, percutaneous infusion, cryosurgery"],
+nc:["Risk: chronic liver injury, age, male, aflatoxin B, family history","+Watch for bleeding (low clotting factors) and encephalopathy"]},
+{t:"gi",n:"Pancreatic cancer",aka:"Pancreatic adenocarcinoma",
+q:["Stage 1 is often missed; may present as diabetes","Whipple procedure","+Painless jaundice (head of pancreas)","+Pain radiating to the back, eased by leaning forward"],
+s:["+Painless jaundice, epigastric pain radiating to the back","+Weight loss, steatorrhea, new-onset diabetes"],
+dx:["CA 19-9","ERCP: NPO, consent, dye into the papilla; watch for pain, bleeding, infection, perforation","+CT scan, biopsy"],
+rx:["5-FU-based regimen","Whipple procedure (pancreaticoduodenectomy)"],
+nc:["Risk: age, gender, smoking, diabetes, family history","+After Whipple: monitor blood sugar and watch for anastomotic leak"]},
+{t:"crc",n:"Colorectal cancer",aka:"Colon / rectal",
+q:["Flat, ribbon-shaped stool = left colon","Mahogany stool = right colon","Apple core sign = stenosing tumor","Lynch syndrome (HNPCC) and FAP"],
+s:["Change in stool shape or color","Unexplained anemia, easy fatigability","Loss of appetite","Complications: obstruction, hemorrhage, peritonitis, sepsis"],
+dx:["FOBT, digital rectal exam","Colonoscopy, flexible sigmoidoscopy","Barium enema / double contrast","CEA, CA 19-9, CBC; chest x-ray, abdominal CT, AST/ALT to check metastasis"],
+rx:["Adjuvant: FOLFOX (leucovorin, 5-FU, oxaliplatin) every 2 weeks for 6 months via central line","Metastatic: FOLFOX, FOLFIRI, CapIri, IFL","Bevacizumab, cetuximab, panitumumab","Polypectomy, colectomy, anastomosis, APR, colostomy"],
+nc:["High fat and red meat raise risk; high fiber lowers it","FOBT: avoid red meat, raw vegetables (radish, turnip, melon), vitamin C, aspirin, iron, anticoagulants; delay during menstruation (plus 3 days) or bleeding hemorrhoids","Pre-op: diet, enema, NGT, antibiotics 1 day before","Post-op: return of peristalsis, wound splinting, stoma and skin care, early ambulation"]},
+{t:"cns",n:"Brain tumors",aka:"CNS cancer",
+q:["Monro-Kellie hypothesis","Oligodendroglioma = best chemo response","Ependymoma = hydrocephalus","Cerebellopontine angle = acoustic neuroma","Frontal = personality; occipital = vision; cerebellum = ataxia"],
+s:["Raised ICP: headache, vomiting, visual disturbance","Hemiparesis, seizures, mental status changes","Frontal: personality and behavior. Occipital: vision. Cerebellum: ataxia, dizziness, nystagmus","Acoustic neuroma: tinnitus, vertigo, deafness, facial numbness (CN V), facial paralysis (CN VII)"],
+dx:["MRI/CT: check for metal implants (MRI), contrast allergy, claustrophobia","Stereotactic biopsy: consent, monitor neuro status","EEG: avoid caffeine","Lumbar puncture: rarely done because of ICP risk"],
+rx:["Temozolomide: 5 days in a 28-day cycle; blood test before the next dose","Nitrosoureas: carmustine (IV), lomustine (PO at bedtime)","Steroids, anticonvulsants, mannitol, antacids, antibiotics","Radiosurgery, proton therapy, craniotomy, shunt, endoscopic third ventriculostomy"],
+nc:["Grade I benign; II malignant, slow; III actively reproducing; IV rapid with new vessels","Astrocytoma is most common; medulloblastoma occurs in children and spreads via CSF","Access: Groshong, Broviac, Hickman, Port-A-Cath, Ommaya reservoir, wafer implants"]},
+{t:"cns",n:"Pituitary & spinal cord tumors",aka:"Sellar and spinal",
+q:["Transsphenoidal hypophysectomy: remember HEAD","Back pain + unsteady gait = spinal cord tumor"],
+s:["Spinal: back pain, unsteady gait, possible paralysis"],
+dx:["MRI / CT"],
+rx:["Transsphenoidal hypophysectomy (pituitary tumors)"],
+nc:["H: Head of bed elevated","E: Evaluate vital signs, LOC, neuro vital signs","A: Avoid sneezing, coughing, nose blowing","D: ADH disturbance, watch for polyuria"]},
+{t:"br",n:"Breast cancer",aka:"Ductal, lobular and others",
+q:["Peau d'orange = inflammatory carcinoma (blocked lymph in the skin)","Paget's = scaly, itchy nipple","A HISTORY of ALONE (risk factors)","LMNOP (assessment)","Painless lump"],
+s:["Painless lump or thickening (most common)","Dimpling, retraction, discharge or bleeding","Change in size, contour or areola color","Redness or pitting like orange skin","LMNOP: Lumps, Mammary changes, Nipple changes, Other symptoms, Patient risk factors"],
+dx:["Breast self-exam, clinical exam, mammography, molecular breast imaging","Ductography: under 1 mL contrast into a duct","Needle biopsy, sentinel lymph node biopsy","CEA, CA 15-3, CA 27-29, HER2/neu, ER-PR"],
+rx:["Adjuvant CAT (cyclophosphamide, Adriamycin, paclitaxel/taxane) or CMF/E","Tamoxifen (SERM)","Anastrozole (aromatase inhibitor); Faslodex; exemestane","Zoladex, Lupron (LHRH)","Trastuzumab (Herceptin) if HER2 positive","Metastasis: doxorubicin, hormonal manipulation (Megace, Nolvadex)"],
+nc:["Lumpectomy: tumor plus rim. Partial: larger portion. Simple: whole breast. Modified radical: breast plus axillary nodes (I–II), chest muscle kept","Post-op: wound, positioning, skin, clothing, arm exercises (lymphedema): wall climbing, pulley, rope turning, rod raising","+Affected arm: elevate; no BP, IV or blood draw","Risk: age, family or personal history, BRCA1/2, early menarche, late menopause, nulliparity, obesity"]},
+{t:"gu",n:"Prostate cancer",aka:"Androgen-dependent carcinoma",
+q:["PSA + DRE","Gleason score","Androgen-dependent","Watchful waiting"],
+s:["Frequent urination, especially at night; urgency","Weak or interrupted stream; straining","Blood in urine or semen; painful urination","Erectile dysfunction"],
+dx:["PSA + DRE (screen), biopsy + Gleason score","Biopsy risks: difficulty urinating, rectal bleeding, infection","Stage I small; II may involve both lobes; III beyond the prostate; IV other organs or bone (pelvis)"],
+rx:["Leuprolide (Lupron): LHRH agonist, chemical castration","Degarelix: LHRH antagonist, raises liver enzymes","Anti-androgens (flutamide, nilutamide); estrogens (clots, gynecomastia)","TURP, prostatectomy, cryotherapy (argon gas), external beam radiation for 7 weeks, seed implants"],
+nc:["Watchful waiting: low grade, age 70 and above, life expectancy under 10 years","After implant: cystourethroscopy, Foley catheter, sex after 2 weeks with condom","+After TURP: continuous bladder irrigation, watch for clots and bleeding"]},
+{t:"gu",n:"Testicular cancer",aka:"Peak age 14–45",
+q:["Cryptorchidism = top risk","Painless lump in the testicle","Testicular self-exam after a warm bath"],
+s:["Painless lump or swelling","Heavy feeling in the scrotum, enlarged testis","If spread: back or groin ache, shortness of breath, breast tenderness, neck lump"],
+dx:["Self-exam; ultrasound, blood tests, biopsy","The American Cancer Society recommends no screening test","+AFP, hCG, LDH"],
+rx:["Orchiectomy, retroperitoneal lymph node dissection","BEP: bleomycin, etoposide, cisplatin","EP; VIP (etoposide/vinblastine, ifosfamide, cisplatin)","Radiation"],
+nc:["Risk: cryptorchidism, White race, Klinefelter, trauma, inguinal hernia, atrophic testis","Sperm banking before surgery"]},
+{t:"gu",n:"Kidney & bladder cancer",aka:"Renal and urothelial",
+q:["Painless hematuria = bladder cancer until proven otherwise","TURBT","Ileal conduit","+Kidney: hematuria, flank pain, flank mass"],
+s:["Kidney: flank mass, fever, fatigue, flushing, anemia, high BP, cachexia, swelling","Bladder: blood in urine, frequency, painful urination, pelvic or back pain, UTI that does not clear"],
+dx:["Urinalysis, urine cytology, cystoscopy, MRI","Ultrasound-guided kidney biopsy"],
+rx:["Radical, partial or laparoscopic nephrectomy","TURBT, cystectomy + urinary diversion","Cisplatin, 5-FU, gemcitabine, mitomycin, MVAC, CMV","Nivolumab, avelumab, pembrolizumab; stereotactic body radiation","Kidney targeted drugs: sunitinib, sorafenib, pazopanib, axitinib, everolimus, temsirolimus, bevacizumab"],
+nc:["Bladder risk: smoking, workplace chemicals, infections, stones, family history, age","Kidney risk: smoking, obesity, high BP, diabetes, environment, genetics","+Conduit stoma: pinkish-red and moist; mucus in urine is normal"]},
+{t:"lung",n:"Lung cancer",aka:"Small cell (oat cell) and non-small cell",
+q:["Small cell: central, Kulchitsky cells, oat cell, SIADH and Cushing's","Squamous: central + hypercalcemia","Adenocarcinoma: peripheral, non-smokers and women, most common","Large cell: peripheral, poor prognosis","BREATHE"],
+s:["Often no symptoms at first","BREATHE: Blood when coughing, Recurring infections, Enduring cough, Ache in shoulder/back/chest, Trouble breathing, Hoarseness, Exhaustion","SVC syndrome: swollen face, neck, arms; shortness of breath","Tamponade: hypotension, tachycardia, shortness of breath","Cord compression: back pain first, then weakness, numbness, bowel or bladder loss"],
+dx:["Low-dose CT: age 50–80, 20+ pack-years, or quit within 15 years","Chest x-ray (not routine), sputum cytology","Bronchoscopy, fluorescence endoscopy, mediastinoscopy, endobronchial ultrasound, biopsy","FDG-PET and bone scan for metastasis"],
+rx:["Small cell: chemo + radiation; limited stage: etoposide + cisplatin","Non-small cell: platinum drugs (1st line), docetaxel (2nd line)","Lobectomy (choice for stages I–III), pneumonectomy, wedge resection, video-assisted surgery"],
+nc:["Risk: smoking #1, radon #2, secondhand smoke, asbestos, pollution, COPD/TB","Small cell staging: limited vs extensive (VALG)","Wedge: under 3 cm, outer third; disadvantage is recurrence","Post-op: pain, dyspnea, arrhythmia (vagal irritation)","Radiation side effects: esophagitis, pneumonitis, myelopathy"]},
+{t:"blood",n:"Acute leukemia (ALL, AML)",aka:"Acute",
+q:["ALL = children (2–4 years), bone pain, insidious","AML = adults, Auer rods, chloromas","7 + 3"],
+s:["ALL: insidious onset, bone pain, hepatomegaly, lymphadenopathy, possible CNS involvement","AML: concomitant infections, chloromas, bleeding, appears more ill","+Anemia, infection, bleeding (pancytopenia)"],
+dx:["CBC, peripheral smear (Auer rods = AML)","Bone marrow aspiration and biopsy (hip): hypercellular","FISH, RT-PCR, CSF analysis"],
+rx:["ALL induction: vincristine, doxorubicin, prednisone/dexamethasone; cytarabine ± methotrexate","Consolidation: high-dose methotrexate/cytarabine","Maintenance: 6-MP daily + weekly methotrexate for 2–3 years","Refractory: blinatumomab, inotuzumab. Relapse: nelarabine (T-cell), CAR-T","AML: 7+3 (cytarabine 7 days + anthracycline 3 days); high-dose cytarabine"],
+nc:["Avoid crowds, wash hands, wear shoes and gloves","Iron-rich foods if anemic","Risk: EBV, HIV, benzene, pesticides, trisomy 8 and 21"]},
+{t:"blood",n:"Chronic leukemia (CLL, CML)",aka:"Chronic",
+q:["Philadelphia chromosome (BCR-ABL) = CML","Blasts: under 10% chronic, 10–19% accelerated, 20% or more blast crisis","CLL: over 95% B-cell; ZAP-70 and CD38"],
+s:["Generalized lymphadenopathy","Anemia, neutropenia, thrombocytopenia","CML chronic phase: LUQ pain (splenomegaly)","Accelerated: fever, night sweats, weight loss","Blast crisis: behaves like acute leukemia, does not respond to treatment"],
+dx:["CBC, smear, bone marrow","Cytogenetics for the Philadelphia chromosome"],
+rx:["CLL: BTK and PI3K inhibitors; FCR (fludarabine, cyclophosphamide, rituximab)","CML: tyrosine kinase inhibitors, hydroxyurea, interferon","High-dose chemo + stem cell transplant"],
+nc:["Antibody endings: -omab mouse, -ximab chimeric, -zumab humanized, -umab human","Infection and bleeding precautions"]},
+{t:"blood",n:"Lymphoma",aka:"Hodgkin and Non-Hodgkin",
+q:["Reed-Sternberg cells = Hodgkin","Hodgkin: orderly, contiguous spread","ABVD = Hodgkin; CHOP = Non-Hodgkin"],
+s:["Painless lump in neck, armpit or groin","B symptoms: fever, night sweats, weight loss","Loss of appetite, breathlessness, swelling of face and neck"],
+dx:["Lymph node biopsy, bone marrow biopsy","Lymphangiography (x-ray of lymph vessels)","Ann Arbor: I one region; II two on the same side of the diaphragm; III both sides; IV diffuse extralymphatic"],
+rx:["ABVD: doxorubicin, bleomycin, vinblastine, dacarbazine","BEACOPP","CHOP: cyclophosphamide, doxorubicin, vincristine, prednisone; CVP","Rituximab, brentuximab; external radiation; watchful waiting"],
+nc:["Risk: family history, EBV, HIV, autoimmune disease (RA, SLE), pesticides, diet, smoking","In pregnancy, treatment timing depends on aggressiveness and trimester"]},
+{t:"blood",n:"Stem cell transplant",aka:"HSCT / bone marrow transplant",
+q:["Autologous = self; allogeneic = donor; syngeneic = identical twin","GVHD: donor cells attack the recipient"],
+s:["GVHD: acute (under 3 months) or chronic (over 3 months)","+Rash, jaundice, diarrhea"],
+dx:["HLA typing"],
+rx:["Cryopreservation of stem cells","+Immunosuppressants for GVHD"],
+nc:["Indications: blood cancers, solid tumors, aplastic anemia, autoimmune disease, inborn errors","Complications: death, infection, GVHD, no suitable donor"]}
+];
+</script>
+<script>
+/* Flashcards: [topic, question, answer] */
+const F=[
+["den","Dengue vector and biting time?","Aedes aegypti (also albopictus). Day-biting, low-flying, breeds in clear stagnant water."],
+["den","What is Herman's rash?","“Islet of white in a sea of red.”"],
+["den","Positive tourniquet test (per slide)?","More than 20 petechiae in 1 square inch. (WHO: 10 or more.)"],
+["den","DHF Grade III vs Grade IV?","III: circulatory collapse (cold clammy, hypotension, weak pulse). IV: shock."],
+["den","Drugs to avoid in dengue?","Aspirin and ibuprofen, because they worsen bleeding."],
+["den","What is the 4 o'clock habit?","A community routine of finding and destroying mosquito breeding places at the same time."],
+["fil","When is blood drawn for a nocturnal blood exam?","10 PM to 2 AM."],
+["fil","Filariasis test that can be done any time?","Circulating filarial antigen (finger-prick)."],
+["fil","Drug of choice for filariasis?","Diethylcarbamazine (Hetrazan)."],
+["mal","Three stages of the malarial paroxysm?","Cold (2–3 h), Hot (3–4 h), Wet (2–4 h)."],
+["mal","Species causing blackwater fever?","Plasmodium falciparum (malignant tertian)."],
+["mal","Species with quartan fever every 72h?","Plasmodium malariae."],
+["mal","Thick vs thin smear?","Thick = parasite count. Thin = species."],
+["mal","Drug of choice for malaria per slide?","Artemether-lumefantrine."],
+["mal","Malaria vector?","Female Anopheles mosquito (night-biting)."],
+["enc","Confirmatory test for encephalitis?","Serologic test."],
+["enc","Late signs of encephalitis?","Nuchal rigidity, ataxia, tremors, confusion, aphasia, convulsions."],
+["lep","Causative agent of leptospirosis?","Leptospira interrogans, a spirochete."],
+["lep","Specimen in week 1, days 4–10, week 2?","Blood, CSF, urine."],
+["lep","Drug if allergic to penicillin?","Erythromycin."],
+["lep","Three stages of leptospirosis?","Septic, immune/toxic, convalescence."],
+["par","2nd intermediate host of Paragonimus?","Freshwater crabs. (1st: snail.)"],
+["par","Treatment of choice?","Praziquantel."],
+["par","When should you suspect paragonimiasis?","TB-like symptoms that do not improve with anti-TB drugs."],
+["basic","Hyperplasia vs hypertrophy?","Hyperplasia = more cells. Hypertrophy = bigger cells."],
+["basic","Metaplasia vs dysplasia?","Metaplasia = one mature cell type replaced by another (reversible). Dysplasia = abnormal appearance, pre-cancerous."],
+["basic","What is anaplasia?","Loss of differentiation. The hallmark of malignancy."],
+["basic","CAUTION US?","Change in bowel/bladder, A sore that won't heal, Unusual bleeding, Thickening/lump, Indigestion/dysphagia, Obvious change in mole, Nagging cough, Unexplained anemia, Sudden weight loss."],
+["basic","Carcinoma vs sarcoma?","Carcinoma: epithelial/glandular. Sarcoma: mesodermal/connective tissue."],
+["basic","In TNM, what do Tis, N0, M1 mean?","Carcinoma in situ; no node involvement; distant metastasis."],
+["basic","Definitive test for cancer?","Biopsy."],
+["basic","Stages of carcinogenesis?","Initiation, promotion, transformation (progression), metastasis."],
+["chemo","Rescue drug for methotrexate?","Leucovorin (folinic acid)."],
+["chemo","Side effects of vincristine?","Neurotoxicity: tingling, numbness, constipation, paralytic ileus."],
+["chemo","Cyclophosphamide: watch for, and prevention?","Hemorrhagic cystitis. Hydration and Mesna."],
+["chemo","Cisplatin toxicity?","Ototoxic and nephrotoxic. Hydrate."],
+["chemo","Doxorubicin toxicity?","Cardiotoxic: heart failure, dysrhythmias, cardiomyopathy."],
+["chemo","What to watch with busulfan?","Raised uric acid."],
+["chemo","First action for extravasation?","Stop the infusion, notify the physician, prepare the antidote."],
+["chemo","When is the antiemetic given?","30 minutes before chemotherapy."],
+["chemo","When does hair fall out and regrow?","Alopecia about 14 days after; regrowth in 3–6 months."],
+["rad","Three radiation safety principles?","Time, Distance, Shielding."],
+["rad","The implant is dislodged. What do you do?","Use long-handled forceps and a lead container, call the radiation oncologist, document. Never touch it by hand."],
+["rad","Skin care during external radiation?","Mild soap and water, pat dry; no lotion, powder or oil; keep markings; avoid sun; wear loose clothes."],
+["rad","Sealed vs unsealed brachytherapy?","Sealed: body fluids are not radioactive. Unsealed (e.g. I-131): body fluids are radioactive."],
+["screen","When is breast self-exam done?","From age 20, monthly, 5–7 days after menstruation."],
+["screen","Breast self-exam after menopause?","Same date every month."],
+["screen","What to avoid before a mammogram?","Deodorant and talcum powder."],
+["screen","What to avoid before a Pap smear?","Douching."],
+["screen","CA 125, CA 19-9, CA 15-3?","Ovarian; pancreatic; breast."],
+["screen","PSA, CEA, AFP, hCG, NSE?","Prostate; colorectal; liver/testicular; choriocarcinoma; neuroblastoma."],
+["gi","After EGD, when may the client eat?","Once the gag reflex returns."],
+["gi","Signs of perforation after EGD?","Bleeding, pain, difficulty swallowing, fever."],
+["gi","Teaching after a barium study?","Laxative and fluids; stool will be white; watch for obstruction."],
+["gi","3 D's of dumping syndrome?","Diarrhea, Diaphoresis, Dizziness."],
+["gi","Why pernicious anemia after gastrectomy?","Intrinsic factor is lost, so B12 cannot be absorbed."],
+["crc","Mahogany stool?","Right-sided colon cancer."],
+["crc","Ribbon-like stool?","Left-sided or distal tumor."],
+["crc","Apple core sign?","Stenosing tumor on barium enema."],
+["crc","What is in FOLFOX?","Folinic acid (leucovorin), Fluorouracil, Oxaliplatin."],
+["cns","Monro-Kellie hypothesis?","The skull is fixed: brain + blood + CSF. If one increases, another must decrease, or ICP rises."],
+["cns","Nerves affected by acoustic neuroma?","CN VIII (tinnitus, deafness), V (numbness), VII (paralysis)."],
+["cns","HEAD after transsphenoidal surgery?","Head of bed elevated, Evaluate neuro vital signs, Avoid sneezing/coughing/blowing, ADH (polyuria)."],
+["cns","Glioma with the best chemo response?","Oligodendroglioma."],
+["br","Peau d'orange?","Inflammatory breast cancer: blocked lymphatics in the skin."],
+["br","Paget's disease?","Scaly, red, itchy lesion of the nipple."],
+["br","What is removed in a modified radical mastectomy?","Whole breast + axillary nodes level I–II. Pectoral muscle is kept."],
+["br","Who receives trastuzumab?","HER2/neu positive clients."],
+["br","How does tamoxifen work?","A SERM that competes for the estrogen receptor."],
+["gu","What is the Gleason score for?","Grading prostate cancer."],
+["gu","Top risk factor for testicular cancer?","Cryptorchidism."],
+["gu","BEP regimen?","Bleomycin, Etoposide, Cisplatin."],
+["gu","What is TURBT?","Transurethral resection of bladder tumor."],
+["lung","Lung cancer with SIADH and Cushing's?","Small cell (oat cell)."],
+["lung","Lung cancer with hypercalcemia?","Squamous cell."],
+["lung","Lung cancer common in non-smokers?","Adenocarcinoma (peripheral)."],
+["lung","Who gets low-dose CT screening?","Age 50–80, 20+ pack-years, current smoker or quit within 15 years."],
+["lung","SVC syndrome?","Swollen face, neck, arms; shortness of breath. An oncologic emergency."],
+["blood","Auer rods?","AML."],
+["blood","Philadelphia chromosome?","CML (BCR-ABL)."],
+["blood","Reed-Sternberg cell?","Hodgkin lymphoma."],
+["blood","7 + 3?","Cytarabine for 7 days + anthracycline on the first 3 days (AML induction)."],
+["blood","Phases of ALL treatment?","Induction, consolidation, maintenance (+ CNS prophylaxis)."],
+["blood","-omab, -ximab, -zumab, -umab?","Mouse, chimeric, humanized, fully human."]
+];
+
+/* Quick game: [topic, question, CORRECT, wrong, wrong, wrong] */
+const G=[
+["den","Which drug is NOT allowed in dengue?","Aspirin","Paracetamol","ORS","IV fluids"],
+["den","“Islet of white in a sea of red”","Herman's rash","Koplik spots","Rose spots","Peau d'orange"],
+["den","Dengue vector","Aedes aegypti","Anopheles","Culex","Deerfly"],
+["den","Gums bleed spontaneously, BP still stable","Grade II","Grade I","Grade III","Grade IV"],
+["fil","Time for nocturnal blood exam","10 PM – 2 AM","6 – 8 AM","12 NN – 2 PM","4 – 6 PM"],
+["fil","Hetrazan is","Diethylcarbamazine","Praziquantel","Doxycycline","Primaquine"],
+["mal","Blackwater fever","P. falciparum","P. vivax","P. malariae","P. ovale"],
+["mal","Fever every 72 hours","P. malariae","P. falciparum","P. vivax","P. ovale"],
+["mal","Stage with chills","Cold stage","Hot stage","Wet stage","Toxic stage"],
+["mal","Smear that identifies species","Thin smear","Thick smear","Sputum smear","Pap smear"],
+["enc","Confirmatory test for encephalitis","Serologic test","Chest x-ray","Urinalysis","Sputum exam"],
+["lep","Specimen in the first week","Blood","Urine","Stool","Sputum"],
+["lep","Allergic to penicillin","Erythromycin","Ampicillin","Praziquantel","Chloroquine"],
+["lep","Main host of Leptospira","Rat","Crab","Mosquito","Snail"],
+["par","Cough, hemoptysis, no response to anti-TB drugs","Paragonimiasis","Malaria","Filariasis","Leptospirosis"],
+["par","Treatment of choice","Praziquantel","Rifampicin","DEC","Quinine"],
+["basic","Pre-cancerous change","Dysplasia","Hypertrophy","Hyperplasia","Metaplasia"],
+["basic","Malignant despite ending in “-oma”","Melanoma","Lipoma","Fibroma","Osteoma"],
+["basic","Cancer of connective tissue","Sarcoma","Carcinoma","Adenoma","Papilloma"],
+["basic","T2 N0 M1 is","Stage IV","Stage I","Stage II","Stage III"],
+["basic","Cells that no longer regenerate","Neurons","Liver cells","Skin cells","RBCs"],
+["chemo","Rescue drug for methotrexate","Leucovorin","Mesna","Atropine","Protamine"],
+["chemo","Prevents hemorrhagic cystitis","Mesna","Leucovorin","Allopurinol","Naloxone"],
+["chemo","Cardiotoxic","Doxorubicin","Vincristine","Cisplatin","Bleomycin"],
+["chemo","Paralytic ileus and numbness","Vincristine","Methotrexate","Doxorubicin","5-FU"],
+["chemo","Ototoxic and nephrotoxic","Cisplatin","Cyclophosphamide","Tamoxifen","Vinblastine"],
+["rad","Pick up a dislodged implant using","Long-handled forceps","Gloved hand","Gauze","Kidney basin"],
+["rad","Time limit in the room per shift","30 minutes","4 hours","8 hours","2 hours"],
+["rad","Care of irradiated skin","Mild soap, pat dry","Lotion","Powder","Hot compress"],
+["screen","Tumor marker for ovarian cancer","CA 125","CA 15-3","PSA","NSE"],
+["screen","Tumor marker for pancreatic cancer","CA 19-9","CA 125","hCG","PSA"],
+["screen","Breast self-exam timing when menstruating","5–7 days after menses","First day of menses","During menses","A day before menses"],
+["gi","After gastrectomy the client lacks","Vitamin B12","Vitamin C","Vitamin K","Vitamin D"],
+["gi","Fluids in dumping syndrome","Between meals","With meals","Only at bedtime","None at all"],
+["gi","After EGD, stay NPO until","Gag reflex returns","Flatus passes","Client sleeps","Exactly 24 hours"],
+["gi","Aflatoxin B is a risk for","Liver cancer","Lung cancer","Breast cancer","Brain cancer"],
+["crc","Mahogany-colored stool","Right colon cancer","Left colon cancer","Gastric ulcer","Steatorrhea"],
+["crc","Avoid before FOBT","Vitamin C","Water","Rice","Paracetamol"],
+["crc","Apple core sign is seen on","Barium enema","EEG","Mammogram","Urinalysis"],
+["cns","Ataxia and nystagmus","Cerebellum","Frontal lobe","Occipital lobe","Pituitary"],
+["cns","Personality change","Frontal lobe","Cerebellum","Occipital lobe","Brainstem"],
+["cns","Tinnitus and facial paralysis","Acoustic neuroma","Ependymoma","Meningioma","Medulloblastoma"],
+["cns","Forbidden after hypophysectomy","Blowing the nose","Raising the head of bed","Monitoring I&O","Neuro check"],
+["br","Peau d'orange","Inflammatory cancer","Paget's","DCIS","Tubular cancer"],
+["br","Scaly, itchy nipple","Paget's disease","Medullary cancer","Mucinous cancer","Lobular cancer"],
+["br","HER2 positive","Trastuzumab","Tamoxifen","Anastrozole","Leuprolide"],
+["br","Aromatase inhibitor","Anastrozole","Tamoxifen","Trastuzumab","Paclitaxel"],
+["gu","LHRH agonist","Leuprolide","Degarelix","Flutamide","Sunitinib"],
+["gu","Prostate biopsy score","Gleason","Glasgow","Apgar","Braden"],
+["gu","Risk for testicular cancer","Cryptorchidism","Circumcision","BPH","Kidney stones"],
+["gu","A urinary diversion","Ileal conduit","Colostomy","TURP","Orchiectomy"],
+["lung","Oat cell carcinoma","Small cell","Squamous","Adenocarcinoma","Large cell"],
+["lung","Hypercalcemia","Squamous cell","Small cell","Adenocarcinoma","Mesothelioma"],
+["lung","Second leading cause of lung cancer","Radon","Asbestos","Alcohol","Diet"],
+["lung","Swollen face and neck","SVC syndrome","Tamponade","Cord compression","Pneumonitis"],
+["blood","Auer rods","AML","ALL","CML","CLL"],
+["blood","Leukemia common in children","ALL","AML","CML","CLL"],
+["blood","BCR-ABL","CML","AML","Hodgkin","Myeloma"],
+["blood","ABVD treats","Hodgkin lymphoma","CML","Lung cancer","AML"],
+["blood","Stem cells from oneself","Autologous","Allogeneic","Syngeneic","Xenogeneic"],
+["blood","CML with 25% blasts","Blast phase","Chronic phase","Accelerated phase","Remission"]
+];
+</script>
+<script>
+/* Guided cases: answer in your head first, then reveal. */
+const C=[
+{t:"den",h:"Jomar, 9 years old",story:"Three days of fever with pain behind the eyes and in the joints. He has a rash and his gums are bleeding. BP 100/70, restless.",steps:[
+["What do you suspect, and what grade?","Fever plus spontaneous bleeding, but BP is still stable.","Dengue hemorrhagic fever, Grade II."],
+["Which tests do you expect?","Think platelets and hemoconcentration.","Platelet count, hematocrit, tourniquet test, NS1 or serology, occult blood."],
+["His mother asks for ibuprofen. What do you say?","What do NSAIDs do to platelets?","No ibuprofen or aspirin. Use paracetamol."],
+["He suddenly turns cold and clammy with a weak pulse. What now?","The problem is circulation.","Possible Grade III/IV (shock). Call the physician at once, give IV fluids and oxygen, monitor vital signs."]]},
+{t:"lep",h:"Mang Rodel waded through a flood",story:"One week after a typhoon: fever, headache, sore calves, red eyes.",steps:[
+["What do you ask first?","Exposure.","Did he wade in floodwater, does he have wounds, are there rats nearby."],
+["Which specimen in the first week?","Blood, CSF and urine each have their own window.","Blood (1st week)."],
+["His urine output drops and he turns yellow. What does it mean?","Kidneys and liver.","Toxic stage: progressive renal failure (oliguria). Monitor BUN, creatinine, I&O; dialysis may be needed."],
+["Medicine and nursing care?","Antibiotic plus environment.","Penicillin or doxycycline; isolate, darken the room, skin care, rat control."]]},
+{t:"chemo",h:"Aling Nena is on IV doxorubicin",story:"During the infusion she says the IV site stings and is swelling.",steps:[
+["What is happening?","The drug is a vesicant.","Extravasation."],
+["First action?","Stop the source.","STOP the infusion."],
+["Next?","Whom do you call and what do you prepare?","Notify the physician, follow the antidote protocol, document."],
+["Which organ else must you watch with doxorubicin?","The red drug that hits the pump.","The heart: heart failure, dysrhythmias, cardiomyopathy."]]},
+{t:"rad",h:"Cervical implant",story:"The client has a sealed radiation implant. As you enter, you see it lying on the bed sheet.",steps:[
+["What will you NOT do?","Hands.","Do not touch it by hand, even with gloves."],
+["What do you do?","A tool and a container.","Pick it up with long-handled forceps and place it in the lead container."],
+["Then?","Who is the expert?","Call the radiation oncologist and document."],
+["How do you limit your exposure?","Three words.","Time (brief), Distance (6 ft), Shield (lead apron)."]]},
+{t:"gi",h:"After a gastrectomy",story:"Twenty minutes after eating, the client is dizzy, sweating and has diarrhea.",steps:[
+["What is this?","3 D's.","Dumping syndrome."],
+["Which vital signs do you watch?","Fluid shift.","Hypotension and tachycardia."],
+["Diet teaching?","Frequency, sugar, fluids.","Small frequent meals, high protein, moderate fat, low carb; fluids between meals; lie down after eating."],
+["Which anemia may appear later?","Intrinsic factor.","Pernicious anemia; needs vitamin B12."]]},
+{t:"cns",h:"After transsphenoidal hypophysectomy",story:"Post-op day 1. The client urinates large amounts often and is always thirsty.",steps:[
+["What problem do you suspect?","A posterior pituitary hormone.","ADH disturbance (diabetes insipidus)."],
+["What do you monitor?","Water in and water out.","I&O, urine specific gravity, sodium, neuro vital signs."],
+["Position?","Lower the pressure.","Head of bed elevated."],
+["What is not allowed?","Pressure in the nose.","Blowing the nose, sneezing, coughing and straining."]]},
+{t:"br",h:"After a modified radical mastectomy",story:"The right breast was operated on. A drain is in the axilla.",steps:[
+["Which arm complication are you preventing?","Lymph nodes were removed.","Lymphedema."],
+["What is not allowed on the right arm?","Any compression or puncture.","BP taking, IV, blood extraction."],
+["Name some arm exercises.","Wall, rope, pulley.","Wall hand climbing, rope turning, pulley tugging, rod raising."],
+["A psychosocial diagnosis?","Appearance.","Disturbed body image; offer support and discuss reconstruction."]]},
+{t:"blood",h:"A pale 3-year-old",story:"Bone pain, easy bruising, fever that keeps returning, and an enlarged liver.",steps:[
+["Main suspicion?","Age and bone pain.","Acute lymphoblastic leukemia."],
+["Confirmatory test?","Where are blood cells made?","Bone marrow aspiration and biopsy."],
+["First treatment phase and drugs?","The goal is remission.","Induction: vincristine, steroid, anthracycline ± cytarabine/methotrexate."],
+["Priority nursing diagnosis?","Low WBCs and platelets.","Risk for infection and risk for bleeding."]]}
+];
+
+/* PNLE style: [topic, stem, [choices], index ng tama, rationale] */
+const P=[
+["den","A child with dengue hemorrhagic fever has a fever of 39°C. Which order should the nurse question?",["Paracetamol PO","Aspirin PO","Oral rehydration solution","Complete bed rest"],1,"Antiplatelet ang aspirin kaya lalong magdurugo, at may risk pa ng Reye's syndrome sa bata. Ang paracetamol, ORS, at bed rest ay tama para sa dengue."],
+["den","A patient has fever, positive tourniquet test, epistaxis and gum bleeding with stable vital signs. This is:",["Grade I","Grade II","Grade III","Grade IV"],1,"Grade II kapag may spontaneous bleeding. Tourniquet test lang = Grade I. Kapag may circulatory failure na, III; profound shock, IV."],
+["den","Which health teaching BEST prevents dengue in the community?",["Spray insecticide only at night","Search and destroy mosquito breeding sites","Take doxycycline weekly","Isolate infected persons"],1,"Ang pagsira sa breeding sites ang pumuputol sa life cycle. Day-biting ang Aedes, kaya kulang ang panggabing spray. Pang-lepto ang doxycycline, at hindi kailangan ng isolation."],
+["fil","The nurse schedules a nocturnal blood examination for suspected filariasis. When should the specimen be taken?",["6:00 AM","12:00 noon","4:00 PM","Around 11:00 PM"],3,"Nocturnal periodicity: marami ang microfilariae sa dugo mula 10 PM hanggang 2 AM. Kung daytime ang kuha, puwedeng false negative."],
+["mal","Which finding suggests the most dangerous form of malaria?",["Fever every 72 hours","Dark, cola-colored urine","Mild splenomegaly","Sweating after fever"],1,"Blackwater fever ang dark urine dahil sa massive hemolysis, tatak ng P. falciparum (malignant tertian). Ang q72h ay P. malariae, mas mabagal."],
+["mal","During the cold stage of malaria, the nurse should:",["Apply ice packs","Provide warmth and hot drinks","Give tepid sponge bath","Turn on the electric fan"],1,"Cold stage = nanginginig, kaya external heat at mainit na inumin. TSB at ice cap ay para sa hot stage."],
+["enc","A patient with Japanese encephalitis begins to have a seizure. Priority action?",["Force a mouth gag between the teeth","Restrain the limbs","Turn to the side and protect from injury","Give oral fluids"],2,"Airway at safety ang priority: side-lying, alisin ang matigas sa paligid. Huwag magpasok ng kahit ano sa bibig habang nagse-seizure at huwag i-restrain, kahit may “mouth gags” sa slide."],
+["lep","Which worker has the HIGHEST risk for leptospirosis?",["Office clerk","Sewer worker","Bank teller","Call center agent"],1,"Nasa ihi ng daga ang Leptospira na pumapasok sa sugat o mucous membrane. Exposed ang sewer workers, farmers, miners, vets, at abattoir workers."],
+["lep","A patient with leptospirosis has urine output of 15 mL/hour. Which lab should the nurse check first?",["Serum amylase","BUN and creatinine","Blood glucose","Bilirubin only"],1,"Oliguria = posibleng tubular necrosis at renal failure. BUN at creatinine ang sumasalamin sa kidney function."],
+["par","A patient eats raw freshwater crabs and has chronic cough with hemoptysis. Sputum AFB is negative. The nurse anticipates:",["Praziquantel","Isoniazid","Chloroquine","Diethylcarbamazine"],0,"Paragonimiasis ito (lung fluke), parang PTB pero negative sa AFB. Praziquantel ang treatment of choice."],
+["basic","A biopsy report states “dysplasia.” The nurse explains that this means:",["The cells have metastasized","Cells are abnormal and may progress to cancer","Cells increased in size only","The tumor is a sarcoma"],1,"Dysplasia = pre-cancerous na pagbabago sa size, shape, at ayos. Hindi pa ito cancer kaya kailangan ng monitoring. Ang paglaki lang ng cells ay hypertrophy."],
+["basic","A tumor is staged as T1 N0 M0. This indicates:",["Small localized tumor, no nodes, no metastasis","Metastatic disease","Carcinoma in situ","Extensive node involvement"],0,"T1 = maliit na primary tumor, N0 = walang nodes, M0 = walang distant spread. Stage I ito."],
+["basic","Which report by a client is a warning sign of cancer?",["Mole that changed in color and border","Headache after skipping lunch","Muscle pain after exercise","Sneezing in dusty rooms"],0,"Obvious change in wart or mole ang isa sa CAUTION US. May malinaw na benign na paliwanag ang iba."],
+["chemo","A client receiving cyclophosphamide should be instructed to:",["Limit fluids at night","Increase fluid intake and void frequently","Avoid vitamin C","Expect red urine as normal"],1,"Ang metabolite nito ay nakakairita sa bladder (hemorrhagic cystitis). Hydration at madalas na pag-ihi, plus Mesna sa high dose. Ang red na ihi galing sa dugo ay dapat i-report."],
+["chemo","Which assessment is MOST important before giving doxorubicin?",["Hearing test","Cardiac function (ECG/ejection fraction)","Visual acuity","Deep tendon reflex"],1,"Cardiotoxic ang doxorubicin. Pang-cisplatin ang hearing test at pang-vincristine ang reflexes."],
+["chemo","A client on vincristine reports no bowel movement for 3 days and tingling fingers. The nurse should:",["Reassure that it is normal","Report possible neurotoxicity","Give an enema without an order","Speed up the infusion"],1,"Neurotoxic ang vinca alkaloids: paresthesia at puwedeng paralytic ileus. I-report para ma-adjust ang dose."],
+["chemo","WBC is 1,200/mm³ after chemotherapy. Which instruction is appropriate?",["Eat raw vegetables and fruits daily","Avoid crowds and sick people","Use a hard toothbrush","Take rectal temperature"],1,"Neutropenic precaution. Iwas tao, iwas hilaw na pagkain, at bawal ang rectal temp. Soft toothbrush ang gamitin."],
+["rad","Which statement shows the client understands external radiation skin care?",["“I will apply lotion after each session.”","“I will scrub off the markings.”","“I will wash gently with mild soap and pat dry.”","“I will use a heating pad on the area.”"],2,"Banayad na linis at pat dry. Bawal ang lotion, powder, init, araw, at pagbura ng markings."],
+["rad","Who can safely be assigned to care for a client with a sealed radiation implant?",["A pregnant nurse","A nurse already caring for another implant client","A non-pregnant nurse with a dosimeter badge","A nursing student on first duty"],2,"Non-pregnant at may dosimeter. Isang implant client lang bawat nurse para limitado ang cumulative exposure."],
+["screen","When should a premenopausal woman perform breast self-examination?",["During menstruation","5–7 days after menstruation","Right before menstruation","Any day, twice a year"],1,"Pagkatapos ng regla, hindi na gaanong masakit at maga ang dibdib dahil bumaba ang hormones, kaya mas madaling makapa ang bukol."],
+["gi","After EGD, which action is the PRIORITY?",["Offer fluids immediately","Check the gag reflex before giving anything by mouth","Ambulate right away","Give a laxative"],1,"Na-anesthetize ang lalamunan kaya may risk ng aspiration. Airway muna. Ang laxative ay pagkatapos ng barium studies."],
+["gi","Which finding after EGD needs immediate reporting?",["Mild sore throat","Drowsiness from sedation","Chest pain with fever and difficulty swallowing","Belching"],2,"Signs ng perforation ang pain, lagnat, hirap lumunok, at bleeding. Expected ang mild sore throat at antok."],
+["gi","Which teaching helps prevent dumping syndrome?",["Drink juice with each meal","Eat three large high-carb meals","Eat small frequent meals and take fluids between meals","Walk briskly after eating"],2,"Pinababagal ang gastric emptying: maliit at madalas, mababa sa simple sugar, fluids sa pagitan, at humiga pagkakain."],
+["crc","A client is scheduled for guaiac FOBT. Which food or drug should be avoided beforehand?",["Red meat and vitamin C","Rice and bread","Boiled chicken","Water"],0,"Red meat ay puwedeng magdulot ng false positive; vitamin C ay puwedeng false negative. Iwasan din ang aspirin, iron, at anticoagulants ayon sa order."],
+["crc","A fresh colostomy stoma appears dark purple. The nurse should:",["Document as normal","Notify the surgeon immediately","Apply a warm compress","Irrigate the stoma"],1,"Dapat pinkish-red at moist. Ang dark purple o itim ay kulang sa blood supply, surgical concern ito."],
+["cns","Which is an early sign of increased intracranial pressure that the nurse should watch for?",["Change in level of consciousness","Bradycardia with widened pulse pressure","Fixed dilated pupils","Decerebrate posturing"],0,"LOC ang pinakaunang nagbabago. Late signs na ang Cushing's triad, fixed pupils, at posturing."],
+["cns","After transsphenoidal hypophysectomy, clear fluid drips from the nose. The nurse should:",["Ask the client to blow the nose","Test for glucose and notify the physician","Pack the nose tightly","Place the bed flat"],1,"Posibleng CSF leak; may glucose ang CSF. Bawal suminga at i-pack nang basta. Panatiling nakataas ang ulo."],
+["br","After right modified radical mastectomy, which should the nurse avoid?",["Elevating the right arm on a pillow","Taking BP on the right arm","Squeezing a ball with the right hand","Assessing the drain"],1,"Wala nang ilang lymph nodes, kaya ang compression o tusok sa arm na iyon ay puwedeng magdulot ng lymphedema at infection."],
+["br","A client has a red, warm breast with skin like an orange peel. The nurse recognizes this as possible:",["Fibroadenoma","Inflammatory breast cancer","Normal hormonal change","Tubular carcinoma"],1,"Peau d'orange + erythema = inflammatory carcinoma, aggressive dahil baradong lymphatics sa balat. Good prognosis naman ang tubular."],
+["br","Which client statement about tamoxifen needs further teaching?",["“It blocks estrogen's effect on breast cells.”","“I may have hot flashes.”","“Irregular vaginal bleeding is nothing to worry about.”","“I should report calf pain.”"],2,"May risk ng endometrial cancer at blood clots ang tamoxifen. Ang abnormal bleeding at calf pain ay dapat i-report."],
+["gu","A 75-year-old with low-grade prostate cancer and other serious illness is told about “watchful waiting.” This means:",["Immediate radical surgery","Regular monitoring without immediate active treatment","Chemical castration","Daily chemotherapy"],1,"Expectant management para sa low-grade, matanda, at maikli ang life expectancy: mas malaki ang harm ng agresibong gamutan kaysa benefit."],
+["gu","Which client has the greatest risk for testicular cancer?",["A man with history of undescended testis","A 70-year-old with BPH","A man with kidney stones","A man who was circumcised"],0,"Cryptorchidism ang pinakamalakas na risk factor, kahit naoperahan na."],
+["gu","A client reports painless gross hematuria and smokes 30 years. The nurse suspects:",["Cystitis","Bladder cancer","Renal calculi","Prostatitis"],1,"Painless hematuria + smoking = bladder cancer until proven otherwise. Masakit ang stones at infection."],
+["lung","A client with lung cancer develops facial and neck swelling with dyspnea. The nurse should FIRST:",["Elevate the head of bed and call the physician","Apply cold compress to the face","Encourage fluids","Place in Trendelenburg"],0,"SVC syndrome ito, oncologic emergency. Itaas ang HOB para sa airway at venous return, saka i-refer. Lalala sa Trendelenburg."],
+["lung","A client with spinal metastasis reports new back pain. This may be an early sign of:",["Spinal cord compression","Cardiac tamponade","SIADH","Pneumonitis"],0,"Back pain ang pinakaunang senyales bago ang weakness at bowel/bladder loss. Agapan para hindi maging permanente ang paralysis."],
+["lung","Which client should be advised to have low-dose CT screening?",["25-year-old vaper for 1 year","60-year-old with 30 pack-year history who quit 5 years ago","45-year-old never smoker","90-year-old who quit 40 years ago"],1,"Criteria: 50–80 y/o, 20+ pack-years, at current smoker o nag-quit sa loob ng 15 years."],
+["blood","A client with leukemia has a platelet count of 18,000/mm³. Which is appropriate?",["Give IM injections","Use an electric razor and soft toothbrush","Encourage contact sports","Give aspirin for pain"],1,"Bleeding precaution: walang IM, walang aspirin, walang rectal temp, walang matigas na toothbrush."],
+["blood","Which finding is characteristic of Hodgkin lymphoma?",["Auer rods","Reed-Sternberg cells","Philadelphia chromosome","Bence Jones protein"],1,"Reed-Sternberg = Hodgkin. Auer rods = AML, Philadelphia = CML, Bence Jones = multiple myeloma."],
+["blood","A client 3 weeks after allogeneic stem cell transplant has rash, diarrhea and jaundice. The nurse suspects:",["Graft-versus-host disease","Tumor lysis syndrome","Dumping syndrome","SVC syndrome"],0,"Skin, GI, at liver ang tinatamaan ng GVHD: inaatake ng donor cells ang katawan ng recipient."]
+];
+
+/* Board check: [topic, what the slide says, standard] */
+const E=[
+["Dengue: nosebleed","Trendelenburg position.","For epistaxis, sit the client up, lean slightly forward and pinch the nose. Trendelenburg is not used for nosebleeds."],
+["Dengue: tourniquet test","Cuff 10–15 min (adult), positive if more than 20 petechiae per sq inch.","CDC/WHO: inflate midway between systolic and diastolic for 5 min; positive if 10 or more per sq inch."],
+["Dengue: virus family","Togaviridae.","Dengue virus belongs to Flaviviridae."],
+["Filariasis","A thread-like “African eye worm”.","The eye worm is Loa loa (spread by deerflies). Lymphatic filariasis is caused by W. bancrofti and Brugia."],
+["Malaria: drug","Sulfamedoxazole.","Sulfadoxine (given with pyrimethamine)."],
+["Leptospirosis: prophylaxis","Doxycycline 100 mg every 12h for 1 week.","PhilHealth policy: 200 mg single dose (low risk), 200 mg daily for 3–5 days (moderate), 200 mg weekly (high risk). 100 mg twice a day is the treatment dose for mild disease."],
+["Encephalitis: seizures","Mouth gags and bed rails.","Never put anything in the mouth during a seizure."],
+["AFP","Testicular / lung cancer.","The most commonly tested pair is AFP with liver cancer, plus germ cell testicular tumors."],
+["Breast: exemestane","Listed as an estrogen receptor downregulator.","Exemestane is an aromatase inhibitor. Fulvestrant (Faslodex) is the downregulator."],
+["GVHD","Incidence 1–2%.","Much higher after allogeneic transplant (often quoted as 30–50%). Confirm with your instructor."]
+];
+
+/* English rationales, same order as P */
+const PE=[
+ "Aspirin is an antiplatelet, so it worsens bleeding and carries a risk of Reye's syndrome in children. Paracetamol, ORS and bed rest are all correct for dengue.",
+ "Spontaneous bleeding makes it Grade II. A positive tourniquet test alone is Grade I. Circulatory failure is Grade III and profound shock is Grade IV.",
+ "Destroying breeding sites breaks the mosquito's life cycle. Aedes bites by day, so night spraying is not enough. Doxycycline is for leptospirosis, and isolation is not needed.",
+ "Microfilariae have nocturnal periodicity and are plentiful in blood from 10 PM to 2 AM. A daytime sample can give a false negative.",
+ "Dark urine (blackwater fever) comes from massive hemolysis and marks P. falciparum. Fever every 72 hours is the milder P. malariae.",
+ "The cold stage causes shivering, so give external heat and hot drinks. Sponge baths and ice caps belong to the hot stage.",
+ "Airway and safety come first: turn to the side and clear hard objects away. Never force anything into the mouth or restrain the client, even though the slide mentions mouth gags.",
+ "Leptospira in rat urine enters through wounds or mucous membranes. Sewer workers, farmers, miners, vets and abattoir workers are exposed.",
+ "Oliguria suggests tubular necrosis and renal failure. BUN and creatinine show kidney function.",
+ "This is paragonimiasis (lung fluke): it mimics TB but the AFB test is negative. Praziquantel is the treatment of choice.",
+ "Dysplasia is a pre-cancerous change in cell size, shape and arrangement. It is not yet cancer, so it needs monitoring. Growth in cell size alone is hypertrophy.",
+ "T1 is a small primary tumor, N0 means no nodes and M0 means no distant spread. This is Stage I.",
+ "An obvious change in a wart or mole is one of the CAUTION US signs. The other options have clear harmless explanations.",
+ "A metabolite of the drug irritates the bladder (hemorrhagic cystitis). Hydration, frequent voiding and Mesna at high doses protect it. Blood in the urine must be reported.",
+ "Doxorubicin is cardiotoxic. A hearing test relates to cisplatin and reflexes to vincristine.",
+ "Vinca alkaloids are neurotoxic and can cause paresthesia and paralytic ileus. Report it so the dose can be adjusted.",
+ "This is neutropenic precaution: avoid crowds and raw food, take no rectal temperatures and use a soft toothbrush.",
+ "Clean gently and pat dry. Lotion, powder, heat, sun and removing the markings are not allowed.",
+ "The nurse should be non-pregnant and wear a dosimeter. One nurse takes only one implant client, to limit cumulative exposure.",
+ "After menstruation the breasts are less tender and swollen because hormone levels fall, so lumps are easier to feel.",
+ "The throat was anesthetized, so aspiration is a risk. Airway comes first. Laxatives are given after barium studies.",
+ "Pain, fever, difficulty swallowing and bleeding signal perforation. A mild sore throat and drowsiness are expected.",
+ "Slow gastric emptying: small frequent meals low in simple sugar, fluids between meals, and lie down after eating.",
+ "Red meat can cause a false positive and vitamin C a false negative. Aspirin, iron and anticoagulants are also held as ordered.",
+ "A healthy stoma is pinkish-red and moist. Dark purple or black means poor blood supply and is a surgical concern.",
+ "Level of consciousness changes first. Cushing's triad, fixed pupils and posturing are late signs.",
+ "This may be a CSF leak, and CSF contains glucose. The client must not blow the nose, the nose is not packed, and the head stays elevated.",
+ "Some lymph nodes are gone, so compression or puncture of that arm can cause lymphedema and infection.",
+ "Peau d'orange with redness points to inflammatory carcinoma, which is aggressive because skin lymphatics are blocked. Tubular carcinoma has a good prognosis.",
+ "Tamoxifen raises the risk of endometrial cancer and clots. Abnormal bleeding and calf pain must be reported.",
+ "Expectant management suits low-grade disease in an older client with short life expectancy, where aggressive treatment would harm more than help.",
+ "Cryptorchidism is the strongest risk factor, even after surgical correction.",
+ "Painless hematuria in a smoker is bladder cancer until proven otherwise. Stones and infection are usually painful.",
+ "This is SVC syndrome, an oncologic emergency. Raise the head of bed for airway and venous return, then refer. Trendelenburg makes it worse.",
+ "Back pain is the earliest sign, before weakness and bowel or bladder loss. Early action prevents permanent paralysis.",
+ "Criteria: age 50–80, 20+ pack-years, and currently smoking or quit within 15 years.",
+ "Bleeding precautions: no IM injections, no aspirin, no rectal temperatures and no hard toothbrush.",
+ "Reed-Sternberg cells mean Hodgkin. Auer rods mean AML, the Philadelphia chromosome CML, and Bence Jones protein multiple myeloma.",
+ "GVHD attacks the skin, gut and liver as donor cells react against the recipient."
+];
+</script>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+const btn=(label,fn,cls)=>el('button',{type:'button',class:cls,onclick:fn},label);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('nd-'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('nd-'+k,JSON.stringify(v))}catch{}};
+const line=s=>s.startsWith('+')?[s.slice(1),el('span',{class:'add'},'added')]:[s];
+const plain=s=>s.replace(/^\+/,'');
+
+let topic='all', timer=null, keys=null;
+const inTopic=t=>topic==='all'||(topic==='cdn'&&CDN.includes(t))||(topic==='onc'&&!CDN.includes(t))||topic===t;
+
+/* ECG: heart rate and rhythm follow the game */
+const ecg={mode:'ok',x:0,y:32};
+(()=>{const c=$('#ecg'),g=c.getContext('2d');let w=0,last=0,phase=0;
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const wave=p=>p<.1?Math.sin(p*31.4)*4:p<.2?0:p<.23?-5:p<.27?26:p<.31?-10:p<.45?0:p<.62?Math.sin((p-.45)*18.5)*7:0;
+ function size(){const d=devicePixelRatio||1;w=c.clientWidth;c.width=w*d;c.height=64*d;g.setTransform(d,0,0,d,0,0);ecg.x=0;if(still){g.strokeStyle='#ffd59a';g.lineWidth=2;g.beginPath();for(let x=0;x<w;x++)g.lineTo(x,40-wave((x%110)/110));g.stroke()}}
+ addEventListener('resize',size);size();
+ function tick(t){const dt=Math.min(50,t-last);last=t;const n=Math.ceil(dt*.12);
+  for(let i=0;i<n;i++){const px=ecg.x,py=ecg.y;ecg.x+=1;phase=(phase+(ecg.mode==='bad'?1/45:1/110))%1;
+   const v=ecg.mode==='flat'?0:ecg.mode==='bad'?wave(phase)*.7+(Math.random()-.5)*14:wave(phase);
+   ecg.y=40-v; if(ecg.x>w){ecg.x=0;continue}
+   g.clearRect(ecg.x,0,16,64);g.strokeStyle=ecg.mode==='ok'?'#ffd59a':'#ff6b5e';g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(ecg.x,ecg.y);g.stroke()}
+  requestAnimationFrame(tick)}
+ if(!still)requestAnimationFrame(tick)})();
+const pulse=(m,ms=1600)=>{ecg.mode=m;clearTimeout(pulse.t);if(m==='bad')pulse.t=setTimeout(()=>ecg.mode='ok',ms)};
+
+/* Pointers */
+function pointers(v){
+ const list=D.filter(d=>inTopic(d.t));
+ v.append(el('p',{class:'soft'},'Tap a name to open it. The “quotes” or buzzwords are highlighted. Lines marked ',el('span',{class:'add'},'added'),' are not in your lecture files.'));
+ v.append(el('div',{class:'row'},btn('Open all',()=>v.querySelectorAll('details').forEach(d=>d.open=true)),btn('Close all',()=>v.querySelectorAll('details').forEach(d=>d.open=false))));
+ list.forEach(d=>{const sec=(h,a)=>el('section',{},el('h3',{},h),el('ul',{},a.map(x=>el('li',{},line(x)))));
+  v.append(el('details',{class:'panel',open:list.length===1},el('summary',{},el('span',{},el('h3',{},d.n),el('span',{class:'soft'},d.aka))),
+   el('div',{class:'dbody'},el('div',{class:'quotes'},d.q.map(q=>el('span',{},el('mark',{},plain(q)),q.startsWith('+')?el('span',{class:'add'},'added'):null))),
+   sec('Manifestations',d.s),sec('Diagnostics',d.dx),sec('Medications and treatment',d.rx),sec('Nursing care and key facts',d.nc))))});
+}
+
+/* Flashcard carousel */
+const deckAll=()=>[...F.map(f=>({t:f[0],q:f[1],a:f[2]})),...D.flatMap(d=>[
+ {t:d.t,q:'Which disease or topic: “'+plain(d.q[0])+'”?',a:d.n},
+ {t:d.t,q:'Diagnostics: '+d.n,a:d.dx.map(plain).join(' • ')},
+ {t:d.t,q:'Medications and treatment: '+d.n,a:d.rx.map(plain).join(' • ')}])];
+let deck=null,hideKnown=false;
+function cards(v,reshuffle){
+ const known=new Set(load('known',[]));
+ const all=deckAll().filter(c=>inTopic(c.t));
+ deck=(reshuffle?shuffle(all):all).filter(c=>!hideKnown||!known.has(c.q));
+ const count=el('span',{class:'soft'});const track=el('div',{class:'track'});let i=0;
+ const upd=()=>count.textContent=deck.length?`Card ${i+1} of ${deck.length}. Mastered: ${all.filter(c=>known.has(c.q)).length}`:'You have mastered every card here. Great work!';
+ const go=n=>{if(!deck.length)return;i=Math.max(0,Math.min(deck.length-1,n));track.scrollTo({left:track.children[i].offsetLeft-track.offsetLeft,behavior:'smooth'});upd()};
+ deck.forEach(c=>{const b=el('button',{type:'button',class:'flash','aria-expanded':'false'},el('span',{class:'soft'},TOPICS[c.t]),el('span',{class:'q'},c.q),el('span',{class:'soft hint'},'Tap to see the answer'));
+  b.onclick=()=>{const open=b.classList.toggle('open');b.setAttribute('aria-expanded',open);const h=b.lastChild;if(open){h.className='a';h.textContent=c.a}else{h.className='soft hint';h.textContent='Tap to see the answer'}};
+  track.append(el('div',{class:'slide'},b))});
+ track.onscroll=()=>{const n=Math.round(track.scrollLeft/(track.clientWidth+14));if(n!==i&&n<deck.length){i=n;upd()}};
+ const redraw=s=>{v.replaceChildren();cards(v,s)};
+ v.append(count,track,
+  el('div',{class:'row'},btn('Previous',()=>go(i-1)),btn('Next',()=>go(i+1),'pri'),btn('I know this',()=>{if(!deck.length)return;known.add(deck[i].q);save('known',[...known]);upd();go(i+1)}),btn('Shuffle',()=>redraw(true))),
+  el('div',{class:'row'},btn(hideKnown?'Show mastered cards':'Hide mastered cards',()=>{hideKnown=!hideKnown;redraw()}),btn('Reset mastered',()=>{save('known',[]);redraw()})));
+ upd();
+ keys=e=>{if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1)};
+}
+
+/* Games */
+let soundOn=false,ac;
+function beep(ok){if(!soundOn)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:180;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.12:.4))}catch{}}
+function games(v){
+ ecg.mode='ok';
+ v.replaceChildren(
+  el('div',{class:'panel stack'},el('h2',{},'Duty Shift'),el('p',{},'15 questions, 20 seconds each. Your patient has three lives. A wrong answer or time-out costs one. Make it to endorsement.'),
+   el('p',{class:'soft'},'Best score: '+load('best',0)),
+   el('div',{class:'row'},btn('Time in',()=>shift(v),'pri'),btn(soundOn?'Sound: on':'Sound: off',e=>{soundOn=!soundOn;e.target.textContent=soundOn?'Sound: on':'Sound: off';beep(true)}))),
+  el('div',{class:'panel stack'},el('h2',{},'Pares-Pares'),el('p',{},'Match each quote to the right disease, as fast as you can.'),el('p',{class:'soft'},load('fast',0)?'Fastest: '+load('fast',0)+' s':'No record yet.'),el('div',{},btn('Play',()=>match(v),'pri'))));
+}
+function shift(v){
+ let pool=G.filter(g=>inTopic(g[0]));
+ if(pool.length<15)pool=[...shuffle(pool),...shuffle(G.filter(g=>!inTopic(g[0])&&CDN.includes(g[0])===(topic==='cdn'||CDN.includes(topic)))).slice(0,15-pool.length)];
+ pool=shuffle(pool).slice(0,15);let n=0,lives=3,score=0,streak=0;const missed=[];
+ const next=()=>{clearInterval(timer);if(lives<=0||n>=pool.length)return end();
+  const [t,q,right,...wrong]=pool[n];const opts=shuffle([right,...wrong]);let left=20,done=false;
+  const bar=el('i'),secs=el('span',{},'20 s'),after=el('div',{class:'stack','aria-live':'polite'}),box=el('div',{class:'choices'});
+  const answer=b=>{if(done)return;done=true;clearInterval(timer);const ok=b&&b.dataset.v===right;
+   [...box.children].forEach(c=>{c.disabled=true;if(c.dataset.v===right)c.classList.add('right')});
+   if(ok){streak++;score+=100+left*5+(streak>2?50:0)}else{lives--;streak=0;missed.push([q,right]);b?.classList.add('wrong')}
+   beep(ok);pulse(lives<=0?'flat':ok?'ok':'bad');
+   after.append(el('div',{class:'why'+(ok?'':' no')},ok?(streak>2?`Correct! ${streak} in a row.`:'Correct!'):(b?'Wrong. ':'Time-out. ')+'Answer: '+right),el('div',{},btn(lives<=0||n>=pool.length-1?'See the result':'Next patient',()=>{n++;next()},'pri')));
+   after.querySelector('button').focus({preventScroll:true})};
+  opts.forEach((o,k)=>{const b=btn(`${k+1}.  ${o}`,()=>answer(b));b.dataset.v=o;box.append(b)});
+  v.replaceChildren(el('div',{class:'panel stack'},el('div',{class:'hud'},el('span',{},'Patient '+(n+1)+'/'+pool.length),el('span',{'aria-label':lives+' lives'},'♥'.repeat(lives)+'♡'.repeat(3-lives)),el('span',{},'Score '+score),secs),
+   el('div',{class:'bar'},bar),el('span',{class:'soft'},TOPICS[t]),el('p',{class:'stem'},q),box,after));
+  keys=e=>{const k=+e.key;if(k>=1&&k<=4)box.children[k-1].click()};
+  timer=setInterval(()=>{left--;secs.textContent=left+' s';bar.style.width=left*5+'%';if(left<=0)answer(null)},1000)};
+ const end=()=>{keys=null;if(score>load('best',0))save('best',score);if(lives>0)ecg.mode='ok';
+  v.replaceChildren(el('div',{class:'panel stack'},el('h2',{},lives>0?'Endorsed! You can time out now.':'Code blue. Review again, you can do this.'),el('p',{},`Score: ${score}. Best: ${load('best',0)}.`),
+   missed.length?el('div',{},el('h3',{},'Review these'),el('ul',{},missed.map(m=>el('li',{},m[0]+' → ',el('mark',{},m[1]))))):el('p',{},'Perfect shift, no mistakes.'),
+   el('div',{class:'row'},btn('Another shift',()=>shift(v),'pri'),btn('Back to games',()=>games(v)))))};
+ ecg.mode='ok';next();
+}
+function match(v){
+ clearInterval(timer);keys=null;
+ let pool=D.filter(d=>inTopic(d.t));
+ if(pool.length<5)pool=[...pool,...shuffle(D.filter(d=>!inTopic(d.t))).slice(0,5-pool.length)];
+ const set=shuffle(pool).slice(0,5).map(d=>({d,q:plain(shuffle(d.q)[0])}));
+ let sel=null,done=0,miss=0;const t0=Date.now();
+ const msg=el('p',{class:'soft','aria-live':'polite'},'Pick a quote, then its disease.');
+ const L=el('div'),R=el('div');
+ set.forEach(s=>{const b=btn(s.q,()=>{L.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel={b,s}});L.append(b)});
+ shuffle(set).forEach(s=>{const b=btn(s.d.n,()=>{if(!sel){msg.textContent='Pick a quote on the left first.';return}
+  if(sel.s===s){for(const x of[sel.b,b]){x.classList.remove('sel','wrong');x.classList.add('right');x.disabled=true}sel=null;done++;beep(true);pulse('ok');msg.textContent='Correct!';
+   if(done===set.length){const secs=Math.round((Date.now()-t0)/1000);if(!load('fast',0)||secs<load('fast',0))save('fast',secs);msg.textContent=`Done in ${secs} seconds with ${miss} mistakes.`;v.append(el('div',{class:'row'},btn('Play again',()=>match(v),'pri'),btn('Back',()=>games(v))))}}
+  else{miss++;beep(false);pulse('bad',900);msg.textContent='Not that one. Try again.';b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),700)}});R.append(b)});
+ v.replaceChildren(el('h2',{},'Pares-Pares'),msg,el('div',{class:'match'},L,R));
+}
+
+/* Guided cases */
+function guided(v){
+ const list=C.filter(c=>inTopic(c.t));const shown=list.length?list:C;
+ if(!list.length)v.append(el('p',{class:'soft'},'There is no case for this topic yet, so all cases are listed.'));
+ shown.forEach(c=>v.append(el('button',{type:'button',class:'panel',style:'text-align:left',onclick:()=>runCase(v,c)},el('h3',{},c.h),el('span',{class:'soft'},TOPICS[c.t]+', '+c.steps.length+' questions'))));
+}
+function runCase(v,c){
+ let i=0;const holder=el('div',{class:'stack'});
+ const add=()=>{const[q,hint,a]=c.steps[i];const out=el('div',{class:'stack','aria-live':'polite'});
+  const h=btn('Hint',()=>{h.disabled=true;out.prepend(el('p',{class:'soft'},'Hint: '+hint))});
+  const r=btn('Show answer',()=>{r.disabled=h.disabled=true;out.append(el('div',{class:'why'},a));
+   if(++i<c.steps.length)out.append(el('div',{},btn('Next question',e=>{e.target.parentNode.remove();add()},'pri')));else out.append(el('p',{},'Case complete. Well done!'))},'pri');
+  holder.append(el('div',{class:'panel stack'},el('p',{class:'stem'},`${i+1}. ${q}`),el('div',{class:'row'},r,h),out))};
+ v.replaceChildren(el('div',{},btn('Back to cases',()=>{v.replaceChildren();guided(v)})),el('h2',{},c.h),el('p',{},c.story),holder);add();
+}
+
+/* PNLE: the only part with a Taglish version */
+let lang=load('lang','en');
+const why=item=>lang==='tl'?item[4]:PE[P.indexOf(item)];
+function langSwitch(onchange){
+ const wrap=el('div',{class:'row',role:'group','aria-label':'Rationale language'},el('span',{class:'soft'},'Rationale:'));
+ [['en','English'],['tl','Taglish']].forEach(([k,label])=>wrap.append(el('button',{type:'button','data-l':k,class:lang===k?'pri':'','aria-pressed':String(lang===k),onclick:()=>{lang=k;save('lang',k);
+  wrap.querySelectorAll('button').forEach(b=>{const on=b.dataset.l===k;b.className=on?'pri':'';b.setAttribute('aria-pressed',on)});onchange?.()}},label)));
+ return wrap}
+function pnle(v){
+ const n=P.filter(p=>inTopic(p[0])).length;
+ v.replaceChildren(el('div',{class:'panel stack'},el('h2',{},'PNLE-style questions'),el('p',{},'Situational questions with a rationale after each answer. No timer, so read carefully.'),langSwitch(),
+  el('p',{class:'soft'},n?n+' questions in this topic.':'No PNLE item for this topic yet. Choose “All topics”.'),
+  n?el('div',{class:'row'},n>10?btn('10 questions',()=>exam(v,10),'pri'):null,btn('All ('+n+')',()=>exam(v,n),n>10?'':'pri')):null));
+}
+function exam(v,count,items){
+ const pool=items||shuffle(P.filter(p=>inTopic(p[0]))).slice(0,count);let n=0,score=0;const missed=[];
+ const next=()=>{if(n>=pool.length)return end();const item=pool[n],[t,stem,ch,c]=item;let done=false;
+  const box=el('div',{class:'choices'}),after=el('div',{class:'stack','aria-live':'polite'});
+  shuffle(ch.map((x,k)=>[x,k])).forEach(([x,k],pos)=>{const b=btn(`${pos+1}.  ${x}`,()=>{if(done)return;done=true;const ok=k===c;
+    [...box.children].forEach(o=>{o.disabled=true;if(o.dataset.k==c)o.classList.add('right')});
+    if(ok)score++;else{b.classList.add('wrong');missed.push(item)}pulse(ok?'ok':'bad');
+    after.append(el('div',{class:'why'+(ok?'':' no')},el('b',{},ok?'Correct. ':'Wrong. '),el('span',{class:'rat'},why(item))),el('div',{},btn(n===pool.length-1?'See your score':'Next',()=>{n++;next();scrollTo({top:$('#view').offsetTop-20})},'pri')))});
+   b.dataset.k=k;box.append(b)});
+  v.replaceChildren(el('div',{class:'panel stack'},el('div',{class:'hud'},el('span',{},`Question ${n+1}/${pool.length}`),el('span',{},'Score: '+score)),el('span',{class:'soft'},TOPICS[t]),el('p',{class:'stem'},stem),box,after,langSwitch(()=>{const r=after.querySelector('.rat');if(r)r.textContent=why(item)})));
+  keys=e=>{const k=+e.key;if(k>=1&&k<=4)box.children[k-1].click()}};
+ const end=()=>{keys=null;const pct=Math.round(score/pool.length*100);
+  v.replaceChildren(langSwitch(()=>end()),el('div',{class:'panel stack'},el('h2',{},`${score} / ${pool.length} (${pct}%)`),el('p',{},pct>=75?'You passed the 75% mark. Keep going.':'Below 75%. Review the missed items, you can do it.'),
+   el('div',{class:'row'},missed.length?btn('Retry missed items',()=>exam(v,0,shuffle(missed)),'pri'):null,btn('Back',()=>pnle(v)))),
+   ...missed.map(m=>el('div',{class:'panel stack'},el('p',{},m[1]),el('p',{},el('mark',{},m[2][m[3]])),el('p',{class:'soft'},why(m)))))};
+ next();
+}
+
+/* Board check */
+function check(v){
+ v.append(el('p',{},'Places where the slides differ from the usual standard. For school exams, ask your instructor which answer is expected. For the board exam, follow the standard.'));
+ E.forEach(([t,s,r])=>v.append(el('div',{class:'panel board'},el('h3',{},t),el('p',{class:'soft'},'On the slide: '+s),el('p',{},r))));
+}
+
+const VIEWS={cards:['Flashcards',cards],laro:['Games',games],pointers:['Pointers',pointers],guided:['Guided',guided],pnle:['PNLE',pnle],check:['Board check',check]};
+function render(){
+ clearInterval(timer);keys=null;ecg.mode='ok';
+ const cur=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'cards';
+ $('#nav').replaceChildren(...Object.entries(VIEWS).map(([k,[label]])=>el('button',{type:'button','aria-current':k===cur?'page':false,onclick:()=>{if(k===cur)render();else location.hash=k}},label)));
+ $('.filter').hidden=cur==='check';
+ const v=$('#view');v.replaceChildren();VIEWS[cur][1](v);
+}
+const sel=$('#topic');
+[['all','All topics'],['cdn','Communicable diseases'],['onc','Oncology (all)'],...Object.entries(TOPICS)].forEach(([k,n])=>sel.append(el('option',{value:k},n)));
+sel.value=topic;sel.onchange=()=>{topic=sel.value;render()};
+addEventListener('hashchange',render);
+addEventListener('keydown',e=>{if(keys&&e.target.tagName!=='SELECT'&&!e.ctrlKey&&!e.metaKey)keys(e)});
+render();
+</script>
+
+</html>
